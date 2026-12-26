@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apartment 3D model</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="An interactive 3D model and photo-like tour of an apartment in four full designs: two bedrooms, a salon or dining entrance, a living room or home office, an open kitchen with a bar and a bathroom. Design 3 is light and natural: light oak floors, honey oak that bends round the corners, linen, a little olive green, rounded ceilings with hidden light, a salon with a sofa and TV, meals at the bar, and a room for work, sport and prayer. Design 2 is modern grey: white porcelain floors, flat ceilings with black track lights, grey-beige walls, grooved walnut doors, a sliding bathroom door and dark marble. Design 1 is warm: cream, oak, walnut and stone. Design 1.1 is design 1 with white porcelain floors, black track lights and the grooved walnut doors. Turn the whole flat like a dollhouse, tap a room to step inside, look around in 360 degrees and walk on through the doors. A switch shows the same spot in every design or as it is now: cement plaster, red brick, bare concrete, raw door frames and electric boxes. Tags give the room, window and door sizes. Interior design walkthrough, virtual tour, floor plan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e0d5,#17191c);--ink:light-dark(#201c18,#f2ede6);--soft:light-dark(#5d554c,#b9b1a6);--chip:light-dark(#fffaf3,#26292d);--line:light-dark(#d3c9bb,#3a3d42);--acc:#c4532c;--fade:27 20 14}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Cairo,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+header,footer{position:fixed;left:0;right:0;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));pointer-events:none}
+header{top:0;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:28px;background:linear-gradient(var(--bg) calc(100% - 28px),transparent)}
+footer{bottom:0;padding-top:28px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 45%)}
+h1{text-wrap:balance;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;margin:0 0 6px}
+#info{margin:0;max-width:62ch;font-size:15px;color:var(--soft)}
+#info b{color:var(--ink)}
+.hint{margin:0 0 8px;font-size:13px;color:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 8px}
+#load{padding:5px 14px;border-radius:16px;border:1px solid var(--line);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 45%,var(--chip)) var(--p,0%),var(--chip) var(--p,0%))}
+nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;pointer-events:auto;scrollbar-width:thin}
+#look{display:inline-flex;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:3px;border:1px solid var(--line);border-radius:25px;background:var(--chip);pointer-events:auto}
+:is(nav,#look) button{flex:none;min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:22px;background:var(--chip);color:var(--ink);font:600 15px/1.2 Cairo,system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#look button{min-height:40px;border-color:transparent;padding-inline:clamp(3px,calc((100vw - 372px)/10),14px)} /* five buttons in one row; below 360 px the row slides sideways */
+:is(nav,#look) button span{font-weight:400;font-size:13px;color:var(--soft)}
+:is(nav,#look) button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+:is(nav,#look) button[aria-pressed=true] span{color:#ffe6da}
+:is(nav,#look) button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.room,.tag,.place{pointer-events:none;white-space:nowrap;text-align:center;font-family:Cairo,system-ui,sans-serif}
+.room{background:var(--chip);color:var(--ink);border-radius:10px;padding:4px 10px;line-height:1.15;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.room b{display:block;font-size:14px}
+.room span,.room small{display:block;font-size:13px;color:var(--soft)}
+.tag{background:var(--acc);color:#fff;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:600}
+.tag,.place{transition:opacity .15s}
+.place{color:var(--soft);font-size:14px;font-weight:600;line-height:1.2;background:color-mix(in srgb,var(--bg) 80%,transparent);border-radius:6px;padding:1px 6px}
+.go{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 16px 4px 12px;border:1px solid rgba(255,255,255,.45);border-radius:22px;background:rgb(var(--fade)/.74);color:#fff;font:600 14px/1.15 Cairo,system-ui,sans-serif;white-space:nowrap;cursor:pointer;pointer-events:auto}
+.go svg{width:18px;height:18px;flex:none}
+.go:hover{background:var(--acc)}
+.go:focus-visible,#stage:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+@media (min-width:900px){body:not(.in) #info{max-width:24em}body:not(.in) header{right:auto;max-width:840px;padding-right:190px;background:radial-gradient(farthest-side at 0 0,var(--bg) 72%,transparent)}body:not(.in) footer{background:linear-gradient(transparent 50%,var(--bg) 78%),radial-gradient(430px 100% at 0 100%,var(--bg) 55%,transparent)}} /* the model sits beside the title, so only the title's corner is covered */
+.d2{--bg:light-dark(#e3e4e5,#17191b);--ink:light-dark(#1b1d1f,#f1f2f3);--soft:light-dark(#54575b,#b3b7bb);--chip:light-dark(#fbfbfb,#26292c);--line:light-dark(#ced0d2,#3a3d41);--fade:20 21 23}
+.in{--bg:rgb(var(--fade));--ink:#fff;--soft:#efeae4} /* inside a room the picture fills the screen and the text sits on a dark fade */
+.in header{padding-bottom:64px;background:linear-gradient(rgb(var(--fade)/.8),rgb(var(--fade)/.68) calc(100% - 64px),rgb(var(--fade)/.3) calc(100% - 30px),transparent)} /* dark enough for the last line of text, then gone */
+.in footer{padding-top:64px;background:linear-gradient(transparent,rgb(var(--fade)/.3) 26%,rgb(var(--fade)/.7) 62%)}
+.in h1{font-size:clamp(22px,3.2vw,30px)}
+.in :is(nav,#look,#load,.room){--ink:light-dark(#201c18,#f2ede6);--soft:light-dark(#5d554c,#b9b1a6)}
+@media (max-aspect-ratio:2/3){.place{display:none}} /* tall screens have no room beside the model; the intro names the street side */
+@media (max-width:600px){.room{padding:3px 8px}.room b{font-size:13px}.tag{padding:0 5px}}
+@media (max-width:480px){#look button{font-size:13px;padding-inline:clamp(3px,calc((100vw - 330px)/10),14px)}}
+@media (max-width:600px) and (max-height:700px){.room small,.about-tags,body:not(.in) .tag{display:none}body:not(.in) h1{font-size:25px}body:not(.in) #info{font-size:14px;line-height:1.35}} /* short phones: names only, sizes inside each room */
+/* a phone held sideways: names only, everything on one row, so the model gets the height */
+@media (max-height:500px){#look button{font-size:13px;padding-inline:6px}h1,.in h1{font-size:20px}.hint,body:not(.in) #info,.room small,.place,.tag{display:none}.room{padding:2px 7px}.room b{font-size:13px}#info{font-size:14px;line-height:1.35}body:not(.in) header{background:none}.in header{padding-bottom:40px}footer,.in footer{display:flex;align-items:center;gap:10px;padding-top:24px}.bar{flex:none;flex-wrap:nowrap;margin:0}nav{padding-bottom:0}}
+</style>
+</head>
+<body>
+<div id="stage" role="group" tabindex="0" aria-label="3D model of the apartment. Arrow keys turn it, plus and minus zoom."></div>
+<header>
+  <h1></h1>
+  <p id="info"></p>
+</header>
+<footer>
+  <div class="bar">
+    <div id="look" role="group" aria-label="Show the apartment"><button type="button" data-d="1" aria-pressed="false">Design 1<span>تصميم ١</span></button><button type="button" data-d="1.1" aria-pressed="false">Design 1.1<span>تصميم ١٫١</span></button><button type="button" data-d="2" aria-pressed="false">Design 2<span>تصميم ٢</span></button><button type="button" data-d="3" aria-pressed="true">Design 3<span>تصميم ٣</span></button><button type="button" data-d="0" aria-pressed="false">As it is now<span>الوضع الحالي</span></button></div>
+    <div id="load" role="status" hidden></div>
+  </div>
+  <p class="hint" id="hint"></p>
+  <nav id="rooms" aria-label="Rooms"></nav>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), stage = $('stage'), info = $('info'), nav = $('rooms'), lookEl = $('look'), load = $('load'), hint = $('hint'), heading = document.querySelector('h1');
+const SIZES = {"1":{"door":[85634,143806,131596,106894,15030,101250],"living":[111202,137136,107666,146000,15474,120046],"hall":[126168,91258,120864,74750,6244,86820],"kitchen":[66956,57334,52402,113234,8208,47684],"bed1":[161624,196200,132134,74712,16146,95562],"bed2":[125372,161844,153208,67244,18676,87738],"main":[89994,64140,116978,133892,13766,79924],"bath":[94600,73170,99326,122482,13800,49848],"raw":{"brick":38900,"concrete":37196,"plaster":28770},"home":1897714,"light":156686,"tex":{"art1":4002,"art2":3960,"art3":2976,"art4":5768,"art5":3390,"art6":6616,"art7":7226,"art8":10622,"jute":6822,"marble":3918,"oak":16022,"rug1":1972,"rug2":5556,"stone":886,"trav":3884,"walnut":34478}},"2":{"door":[77144,111898,110386,84002,11762,57154],"living":[111632,99052,78256,117970,15662,63266],"hall":[92008,85118,99492,85362,7012,36950],"kitchen":[60632,58102,50292,96154,8832,46008],"bed1":[121804,176230,110796,62014,15248,82468],"bed2":[123460,166984,127480,61326,14190,72622],"main":[65562,53572,107284,133010,11886,57868],"bath":[74402,55350,83570,116780,12576,37414],"tex":{"art1":6240,"art2":4358,"art3":3476,"art4":7938,"art5":3096,"art6":5890,"art7":6980,"art8":11574,"doorleaf":32980,"doorw":22220,"jute":10368,"marble":4414,"oak":14672,"pietra":3758,"porc":2064,"rug1":3912,"rug2":8660,"stone":886,"trav":3140,"walnut":23478},"home":1890642,"light":153302},"1.1":{"door":[81648,126190,116416,89108,12418,62510],"living":[104842,119276,85396,120526,17732,75600],"hall":[92266,81384,95650,82592,7908,35264],"kitchen":[60398,56274,50902,101116,8240,45134],"bed1":[141500,185900,111254,67450,14642,64738],"bed2":[114230,150672,131710,63366,15306,59196],"main":[66320,54892,111920,127606,11736,59320],"bath":[80386,60126,81572,114132,13066,38350],"tex":{"art1":4002,"art2":3960,"art3":2976,"art4":5768,"art5":3390,"art6":6616,"art7":7226,"art8":10622,"doorleaf":32980,"doorw":22220,"jute":6822,"marble":3918,"oak":16022,"porc":1600,"rug1":1972,"rug2":5556,"stone":886,"trav":3884,"walnut":34478},"home":1921786,"light":167436},"3":{"door":551944,"living":591810,"hall":498080,"kitchen":340166,"bed1":401338,"bed2":438760,"main":427280,"bath":415422,"tex":{"art10":4770,"art11":3512,"art12":4124,"art13":6334,"art14":4060,"art15":15026,"art9":2066,"doorleaf":16876,"doorw":11192,"marble":1878,"oak":8978,"porc":2050,"rug1":12992,"rug2":14732,"walnut":16632},"home":1780722,"light":165020}}; // bytes to load for each design's model and for each room's photos, noted when the page was built
+const FROM = {1: '', 1.1: 'v11/', 2: 'v2/', 3: 'v3/'}; // the folder of each design
+if (window.THREE && THREE.OrbitControls && THREE.CSS2DRenderer) start();
+else { heading.textContent = 'Your apartment'; info.textContent = 'The 3D viewer could not load. Check your internet connection and reload the page.'; lookEl.hidden = true; }
+
+function start() {
+  // ===== The apartment. Metres; x runs towards the street, z from the back rooms to the front, y up from the finished floor. =====
+  // Sizes: your tape first (living room B, main bedroom C), then the camera angles of your video, then the paper sketch. The furnished model and the photos are built from the same numbers.
+  const H = 2.87, BARE = -0.13, EXT = 0.25; // ceiling; today's bare floor, 13 cm under the finished one; outer walls
+  const OUT = [[-0.125, -0.125], [7.315, -0.125], [7.315, 3.775], [7.475, 3.775], [7.475, 6.325], [7.595, 6.325], [7.595, 10.205], [3.345, 10.205], [3.345, 9.525], [-0.125, 9.525]]; // outline: the street wall steps out twice, the dining window's wall stands back
+  const SHAFT = [[0.125, 3.575], [1.025, 3.575], [1.025, 4.385], [0.125, 4.385]], W = 7.47, D = 10.08; // the light shaft; overall size, for the camera
+  const rooms = [ // in walking order, names from your furnished plan; x1 to z2: the clear inside; lx, lz: label position; eye: where you stand; face: where you look, in degrees from the back wall, clockwise (face2: in designs 1.1 and 2); v3: what is different in design 3, which leaves other places free and uses two rooms in another way
+    {id: 'door', of: 'living', en: 'Front door', ar: 'باب الشقة', eye: [1, 8.32], face: 28, design: {1: 'What you see as you walk in: the dining table, the way to the hallway behind it, and on your right the coats and shoes, then the window.', 1.1: 'What you see as you walk in: white tiles all the way to the hallway, the dining table under three glass globes, and on your right the coats and shoes, then the window.', 2: 'What you see as you walk in: white tiles all the way to the hallway, the dining table under one straight black light, and on your right the coats and shoes, then the window.', 3: 'What you see as you walk in: light oak boards that run on to the bar, the sofa on your left, and a honey-oak TV wall that bends round the corner. Coats, shoes and a lit mirror are on your right.'}, v3: {face: 44}, now: 'What you see as you walk in today; the window is on your right'},
+    {id: 'living', en: 'Entrance + dining', ar: 'مدخل + سفرة', x1: 0.125, z1: 5.775, x2: 3.475, z2: 9.275, lz: 6.7, eye: [2.62, 8.12], face: 298, design: {1: 'Stone table for six under three glass globes, a big arched mirror, a walnut coat niche, and a buffet under the window.', 1.1: 'Stone table for six under three glass globes, a big arched mirror, a walnut coat niche, and a buffet under the window. A black track light runs on into the hallway.', 2: 'White stone table for six with dark grey chairs, a big arched mirror, a coat niche and a buffet in grey-brown wood. The black track light runs on into the hallway.', 3: 'An L-shaped linen sofa faces a fluted honey-oak wall with the TV, which also hides the column. Two pebble tables, a seat with coat hooks, shoes under a lit mirror, and soft light round the raised ceiling.'}, v3: {en: 'Entrance + salon', ar: 'مدخل + صالون', eye: [2.3, 8.3], face: innerWidth < innerHeight ? 338 : 355}, now: 'measured from your video; the electric panel is in the wall beside the front door'},
+    {id: 'hall', en: 'Hallway', ar: 'موزّع', x1: 2.425, z1: 3.575, x2: 4.675, z2: 6.325, lz: 5.5, eye: [3.5, 5.05], face: 72, face2: 304, design: {1: 'Herringbone oak floor, a linen cabinet with a lit walnut niche, and the kitchen bar with two stools.', 1.1: 'White 60 × 120 cm tiles, black track lights and your grooved walnut doors. The bathroom door slides on the wall from a black rail, beside a slim cabinet with a lit walnut niche.', 2: 'White 60 × 120 cm tiles, black track lights and your grooved walnut doors. The bathroom door slides on the wall from a black rail. Dark grey marble stands between the doors of A and B.', 3: 'Kept open: light oak boards, one line of light in the ceiling, and fluted oak that bends between the doors of A and B. You eat at the bar, on two olive stools under the only hanging lamp.'}, v3: {face2: innerWidth < innerHeight ? 62 : 48}, now: 'measured from your video, at its widest; a beam runs across its ceiling'},
+    {id: 'kitchen', en: 'Open kitchen', ar: 'مطبخ أمريكي', x1: 4.805, z1: 3.905, x2: 7.225, z2: 6.325, lz: 4.8, eye: [5.85, 5.2], face: innerWidth < innerHeight ? 66 : 50, wide: 78, design: {1: 'Marble worktop and walls, walnut below and cream above, the fridge behind a panel, pantry shelves beside the column.', 1.1: 'Marble worktop and walls, walnut below and cream above, the fridge behind a panel, and pantry shelves beside the column. The white tiles run on from the hallway.', 2: 'White marble worktop and walls, grey-brown wood below and light grey above, the fridge behind a panel, pantry shelves beside the column.', 3: 'Beige fronts without handles, honey-oak cupboards on one wall only, and two lit open shelves over the sink. One white top runs from the bar to the window. The fridge is behind panels, beside lit pantry shelves.'}, v3: {face: innerWidth < innerHeight ? 22 : 42}, now: 'measured from your video; still bare brick, behind a low wall 88 cm high'},
+    {id: 'bed1', en: 'Main bedroom C', ar: 'النوم الرئيسية C', x1: 3.595, z1: 6.455, x2: 7.345, z2: 9.955, lz: 7.4, eye: [4.55, 8.5], face: 55, design: {1: 'After your photo: a padded headboard with light behind it, a cream wardrobe with a lit glass middle, and a dressing table with an arched mirror.', 1.1: 'A padded headboard with soft light behind it, a black track light round the ceiling, a cream wardrobe with a lit glass middle, and a dressing table with an arched mirror.', 2: 'A light grey headboard on a grey plaster wall, black hanging lamps beside the bed, a light grey wardrobe with a glass middle, and a dressing table with an arched mirror.', 3: 'A warm plaster sun glows behind the bed, and the padded headboard bends round the pillows. A honey-oak wardrobe with a lit glass middle, and a hanging dressing table under a lit mirror.'}, v3: {eye: [4.52, 7.95], face: innerWidth < innerHeight ? 147 : 134}, now: 'your tape: 3.50 along the window wall, 3.75 along the back wall'},
+    {id: 'bed2', en: 'Living room B', ar: 'ليفنج B', x1: 3.715, z1: 0.125, x2: 7.065, z2: 3.775, lz: 1.2, eye: [4.62, 2.3], face: innerWidth < innerHeight ? 62 : 76, design: {1: 'A stone and walnut TV wall that hides the column and the beam, a bookcase, a sofa bed, an armchair and round tables.', 1.1: 'A stone and walnut TV wall that hides the column and the beam, a bookcase, a sofa bed, an armchair and round tables, under a black track light.', 2: 'A dark grey marble and slatted wood TV wall that hides the column and the beam, a bookcase, a light grey sofa bed, an armchair and round tables.', 3: 'For work, sport, prayer and guests: a desk under the window, lit shelves that hide the column, an open floor with an olive mat and wall bars, and a day bed with a second mattress under it.'}, v3: {en: 'Office + sport B', ar: 'مكتب + رياضة B', eye: [5.15, 2.4], face: 25}, now: 'your tape: 3.65 along the window wall, 3.35 across'},
+    {id: 'main', en: 'Bedroom A', ar: 'أوضة نوم A', x1: 0.125, z1: 0.125, x2: 3.575, z2: 3.455, lz: 1.2, eye: [2.62, 1.15], face: innerWidth < innerHeight ? 238 : 258, design: {1: 'A walnut headboard wall with hanging globes, a desk under two lit shelves, and a wardrobe with a mirror door.', 1.1: 'A walnut headboard wall with hanging globes, a desk under two lit shelves, and a wardrobe with a mirror door. White tiles and a black track light.', 2: 'A slatted wood headboard wall with black hanging lamps, a desk under two shelves, and a grey wardrobe with a mirror door.', 3: 'For guests now and children later: low plaster hills in sand and olive with a round lamp as the sun, a wardrobe with a mirror door, and a hanging table under a lit mirror.'}, v3: {eye: [1.72, 2.62], face: innerWidth < innerHeight ? 357 : 350}, now: 'from your sketch, because this room is too dark in the video to measure; its window opens onto the light shaft (<bdi>المنور</bdi>)'},
+    {id: 'bath', en: 'Bathroom', ar: 'الحمام', x1: 0.125, z1: 3.575, x2: 2.295, z2: 5.625, lx: 1.35, lz: 5, eye: [1.72, 4.55], face: innerWidth < innerHeight ? 188 : 208, tilt: innerWidth < innerHeight ? 0.22 : 0.5, wide: 84, design: {1: 'Toilet, walk-in shower with folding glass and sink in one row, in warm stone with walnut and brass, and a lit arched mirror.', 1.1: 'Toilet, walk-in shower with folding glass and sink in one row, in warm stone with walnut and brass, white floor tiles and a lit arched mirror. The door slides on the hallway wall, so it takes no space in here.', 2: 'Toilet, walk-in shower with folding glass and sink in one row, in light grey stone with dark metal taps, grey-brown wood and an arched mirror. The door slides on the hallway wall, so it takes no space in here.', 3: 'Toilet, walk-in shower with folding glass and sink in one row. Handmade olive tiles in the shower, beige porcelain around it, fluted oak over the toilet and a honey-oak cabinet. The door slides on the hallway wall.'}, v3: {}, now: 'width measured from your video, depth estimated from your sketch; the window opens onto the light shaft (<bdi>المنور</bdi>)'},
+  ];
+  const ways = [ // [from, to, x, z]: an arrow at each doorway you can walk through
+    ['door', 'living', 2.62, 8.12], ['door', 'hall', 2.97, 5.7], ['living', 'door', 0.3, 8.635], ['living', 'hall', 2.97, 5.7], ['hall', 'living', 2.97, 5.7],
+    ...[['kitchen', 4.74, 5.82], ['bed1', 4.19, 6.39], ['bed2', 4.28, 3.84], ['main', 2.84, 3.515], ['bath', 2.36, 4.08]].flatMap(([r, x, z]) => [['hall', r, x, z], [r, 'hall', x, z]]),
+  ];
+  // Openings: at = x or z of the middle; w × h in cm. Inner doors reach down to today's bare floor.
+  const win = (at, w, h, sill, room) => ({at, w: w / 100, h: h / 100, sill, room, kind: 'Window', tag: `${w} × ${h} cm`});
+  const door = (at, w, h, room) => ({at, w: w / 100, ...(room ? {h: h / 100, sill: 0, room, kind: 'Front door', tag: `${w} × ${h} cm`} : {h: h / 100 - BARE, sill: BARE})});
+  // Walls run from a to b. m: what today's faces are made of, b brick or p cement plaster: the side facing 0, the other side, then ends and openings.
+  const walls = [
+    {a: [-0.125, 0], b: [7.315, 0], t: EXT, m: 'bpp'},
+    {a: [0, 0.125], b: [0, 4.445], t: EXT, m: 'bpp'},
+    {a: [0, 4.445], b: [0, 5.7], t: EXT, m: 'bbb'},
+    {a: [0, 5.7], b: [0, 9.275], t: EXT, m: 'bpp', holes: [door(8.635, 100, 216, 'door')]},
+    {a: [-0.125, 9.4], b: [3.345, 9.4], t: EXT, m: 'pbp', holes: [win(2.5, 70, 95, 1.52, 'living')]}, // on the right as you come in
+    {a: [3.47, 9.275], b: [3.47, 10.205], t: EXT, m: 'bpp'},
+    {a: [3.595, 10.08], b: [7.595, 10.08], t: EXT, m: 'pbp'},
+    // street side
+    {a: [7.19, 0.125], b: [7.19, 3.775], t: EXT, m: 'pbp', holes: [win(1.94, 140, 110, 1.33, 'bed2')]},
+    {a: [7.35, 3.775], b: [7.35, 6.325], t: EXT, m: 'bbb', holes: [win(5.017, 100, 110, 1.33, 'kitchen')]},
+    {a: [7.47, 6.325], b: [7.47, 9.955], t: EXT, m: 'pbp', holes: [win(8.176, 140, 110, 1.32, 'bed1')]},
+    // inner walls
+    {a: [0.125, 3.515], b: [1.075, 3.515], t: 0.12, m: 'ppp', holes: [win(0.575, 90, 110, 1.33, 'main')]},
+    {a: [1.075, 3.515], b: [2.36, 3.515], t: 0.12, m: 'pbp'},
+    {a: [2.36, 3.515], b: [3.575, 3.515], t: 0.12, m: 'ppp', holes: [door(2.84, 87, 203)]},
+    {a: [3.645, 0.125], b: [3.645, 3.775], t: 0.14, m: 'ppp'},
+    {a: [3.575, 3.84], b: [4.68, 3.84], t: 0.13, m: 'ppp', holes: [door(4.28, 80, 203)]},
+    {a: [4.68, 3.84], b: [7.225, 3.84], t: 0.13, m: 'pbp'},
+    {a: [1.075, 3.575], b: [1.075, 4.505], t: 0.1, m: 'pbb', holes: [win(3.985, 80, 80, 1.62, 'bath')]}, // light shaft
+    {a: [0.125, 4.445], b: [1.025, 4.445], t: 0.12, m: 'pbb'},
+    {a: [2.36, 3.575], b: [2.36, 5.625], t: 0.13, m: 'bpp', holes: [door(4.08, 87, 203)]},
+    {a: [0.125, 5.7], b: [2.465, 5.7], t: 0.15, m: 'bpp'},
+    {a: [3.475, 6.39], b: [4.595, 6.39], t: 0.13, m: 'ppp', holes: [door(4.19, 81, 203)]},
+    {a: [4.595, 6.39], b: [7.345, 6.39], t: 0.13, m: 'bpp'},
+    {a: [3.535, 6.455], b: [3.535, 9.275], t: 0.12, m: 'ppp'},
+    {a: [4.74, 3.905], b: [4.74, 5.322], t: 0.13, m: 'ppb', h: 0.88}, // the low kitchen wall
+  ];
+  // Concrete: x from, x to, z from, z to; then for columns which side is still bare, for beams the height of the underside.
+  const columns = [[5.34, 5.824, 0, 0.265], [3.35, 3.59, 7.88, 8.475], [3.405, 3.71, 3.295, 3.905], [5.458, 5.996, 3.645, 3.907, 1], [5.53, 6.02, 6.185, 6.45, -1]]; // living room B, dining, between the doors of A and B, two in the kitchen
+  const beams = [[3.378, 3.67, 3.9, 9.28, 2.45], [3.7, 7.08, 0.12, 0.265, 2.44], [6.995, 7.08, 0.12, 3.78, 2.44], [7.275, 7.36, 6.45, 9.96, 2.43], [7.16, 7.24, 3.9, 6.33, 2.44], [4.68, 7.23, 3.9, 3.91, 2.45], [4.595, 7.23, 6.32, 6.33, 2.45]]; // the last three in the kitchen, still bare
+  // Electric boxes: the way the wall faces, its plane, the place along it, the heights; 1: set in brick with cement round it.
+  const boxes = [
+    ['+x', 0.125, 7.84, [1.13, 1.235]], ['+x', 0.125, 7.42, [2.3]], ['+z', 5.775, 1.355, [1.13, 1.235]], ['-z', 9.275, 1.83, [1.1]], ['-x', 3.475, 6.755, [1.155]],
+    ['+z', 3.905, 4.895, [1.13, 1.235], 1], ['+z', 3.905, 6.975, [1.11], 1], ['-z', 6.325, 4.875, [1.135], 1], ['-z', 6.325, 6.39, [1.115], 1],
+    ['-x', 7.065, 0.55, [1.095, 1.2]], ['-x', 7.065, 2.545, [0.385]], ['-z', 9.955, 3.96, [1.18]], ['-x', 7.345, 9.465, [1.12, 1.225]],
+  ];
+  // =============================================================
+
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({antialias: true, alpha: true}); }
+  catch (e) { heading.textContent = 'Your apartment'; info.textContent = 'This device could not show 3D graphics.'; lookEl.hidden = true; return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // nothing moves, so shadows are drawn once per view
+  stage.append(renderer.domElement);
+  const css = new THREE.CSS2DRenderer();
+  css.setSize(innerWidth, innerHeight);
+  Object.assign(css.domElement.style, {position: 'absolute', inset: '0', pointerEvents: 'none'});
+  stage.append(css.domElement);
+
+  const scene = new THREE.Scene(), raw = new THREE.Group(); // raw: the flat as it is now
+  scene.add(raw);
+  const EYE = 1.48, FOV = 50; // the photos were taken at this height
+  const camera = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight, 0.05, 300);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.addEventListener('change', () => { dirty = true; });
+  const mid = new THREE.Vector3(W / 2 - 0.09, 0, D / 2), rad = THREE.MathUtils.degToRad, clamp = THREE.MathUtils.clamp; // a hand off the middle, so no wall is seen exactly edge-on
+  const sharp = renderer.capabilities.getMaxAnisotropy();
+  let look = 3, current = -1, dirty = true; // look 1, 1.1, 2 and 3: the designs, 0: as it is now; current: which room, -1 for the whole apartment
+
+  // ----- as it is now: brick, cement and rough concrete, after your video -----
+  const std = o => new THREE.MeshStandardMaterial({roughness: 0.95, shadowSide: THREE.DoubleSide, ...o}); // both sides cast shadows, so no light leaks in along the foot of a wall
+  const cut = std({color: 0x3b3631}), post = std({color: 0x0a0908}); // dark wall tops read like a plan; columns darker still
+  const brickM = std(), plasterM = std(), floorM = std(), ceilM = std({emissive: 0x3a352e}); // light bounced off the floor
+  const bareM = std(), woodM = std({color: 0x94683a}), orange = std({color: 0xb0500c}), dark = std({color: 0x140b06}), groove = std({color: 0x3a3228}), green = std({color: 0x0f4a26}), white = std({color: 0xb8b2a8}); // bare concrete, the raw door frames, electric boxes, pipe ends, cables
+  const skin = {b: brickM, p: plasterM};
+  const skins = [[brickM, 'brick', 1, 0xffffff, 0xede5d9], [plasterM, 'plaster', 2.5, 0xe6eaf2, 0xede5d9], [floorM, 'concrete', 2.5, 0xffffff, 0xc9a883], [ceilM, 'plaster', 2.5, 0xc4beb5, 0xf3ede3], [bareM, 'plaster', 2.5, 0xf2e6d2, 0xede5d9]]; // material, texture, metres it covers, tint, plain colour while the design loads
+
+  function worldUV(g) { // texture by world position so every wall shares one scale
+    const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, x, z);
+      else if (Math.abs(n.getX(i)) > 0.5) uv.setXY(i, z, y);
+      else uv.setXY(i, x, y);
+    }
+  }
+  function block(g, m) {
+    worldUV(g);
+    const o = new THREE.Mesh(g, m);
+    o.castShadow = o.receiveShadow = true;
+    raw.add(o);
+    return o;
+  }
+  function solid(x0, x1, z0, z1, y0, y1, m) {
+    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+    g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    return block(g, m);
+  }
+  function on(face, at, u, y, w, h, m, d = 0.004) { // something flat on a wall: the way the wall faces, its plane, the middle along it and up it, width, height
+    const [p, q] = [at, at + (face[0] === '+' ? d : -d)].sort((a, b) => a - b), across = [u - w / 2, u + w / 2];
+    solid(...(face[1] === 'x' ? [p, q, ...across] : [...across, p, q]), y - h / 2, y + h / 2, m);
+  }
+  function rod(r, l, x, y, z, tx, tz, m) { // a short pipe or cable, tilted
+    const o = block(new THREE.CylinderGeometry(r, r, l, 10), m);
+    o.position.set(x, y, z);
+    o.rotation.set(tx, 0, tz);
+  }
+  const flat = ps => ps.map(p => new THREE.Vector2(...p)), plan = new THREE.Shape(flat(OUT)), side = std({color: 0x8d877f}), e2 = EXT / 2; // drawn flat, then laid down
+  plan.holes.push(new THREE.Path(flat(SHAFT)));
+  const slabG = new THREE.ExtrudeGeometry(plan, {depth: 0.2, bevelEnabled: false});
+  slabG.rotateX(Math.PI / 2);
+  slabG.translate(0, BARE, 0);
+  block(slabG, [floorM, side]);
+  const roof = (y, m, into) => {
+    const g = new THREE.ShapeGeometry(plan); // the light shaft stays open to the sky
+    g.rotateX(Math.PI / 2); // faces down: seen only from inside a room
+    g.translate(0, y, 0);
+    worldUV(g);
+    const o = new THREE.Mesh(g, m);
+    into.add(o);
+    return o;
+  };
+  const ceilings = [roof(H, ceilM, raw), ...beams.map(([x0, x1, z0, z1, y], i) => solid(x0, x1, z0, z1, y, H, i > 3 ? bareM : plasterM))]; // shown only from inside
+  ceilings[0].castShadow = true;
+  const landing = new THREE.Mesh(new THREE.BoxGeometry(1.6, H, 2.4), [0, 0x7a7369, 0x57514a, 0x544d44, 0x68625a, 0x68625a].map(color => new THREE.MeshBasicMaterial({color, side: THREE.BackSide, toneMapped: false}))); // the dim stairs side of the front door, seen only from inside
+  landing.position.set(-e2 - 0.8, H / 2, 8.635);
+  raw.add(landing);
+  ceilings.push(landing);
+  const shaftG = new THREE.ShapeGeometry(new THREE.Shape(flat(SHAFT)));
+  shaftG.rotateX(Math.PI / 2);
+  shaftG.translate(0, BARE - 0.1, 0);
+  raw.add(new THREE.Mesh(shaftG, std({color: 0x2b2724, side: THREE.BackSide}))); // dark: the shaft drops down through the building
+
+  const sky = new THREE.HemisphereLight(0xf6f7fa, 0x625b52, 0.8);
+  const sun = new THREE.DirectionalLight(0xffe4c4, 1.0);
+  sun.position.set(W / 2 - 7, 16, D / 2 - 15);
+  sun.target.position.copy(mid);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 60});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.02;
+  const lamp = new THREE.PointLight(0xfff0dc, 0, 7, 1.5); // room light, on while you stand inside
+  scene.add(sky, sun, sun.target, lamp);
+
+  // ----- labels -----
+  const tags = [], home = r => r.of || r.id;
+  function label(el, x, y, z, data = {}) {
+    const o = new THREE.CSS2DObject(el);
+    o.position.set(x, y, z);
+    o.userData = data;
+    scene.add(o);
+    tags.push(o);
+    return o;
+  }
+  function unstack() { // room names and arrows stay, a size tag they would cover fades out until there is space again
+    const taken = [], rank = t => ['go', 'room', 'tag', 'place'].indexOf(t.element.className);
+    for (const t of tags.filter(t => t.visible).sort((a, b) => rank(a) - rank(b))) {
+      const q = t.element.getBoundingClientRect(), hit = rank(t) > 1 && taken.some(k => q.left < k.right && q.right > k.left && q.top < k.bottom && q.bottom > k.top);
+      t.element.style.opacity = hit ? 0 : '';
+      if (!hit) taken.push(q);
+    }
+  }
+  const chip = (html, cls) => Object.assign(document.createElement('div'), {className: cls, innerHTML: html});
+  const size = r => [r.x2 - r.x1, r.z2 - r.z1].sort((p, q) => q - p).map(v => v.toFixed(2)).join(' × '); // long side first, as written on the walls
+  const as = r => look === 3 && r ? {...r, ...r.v3} : r; // a room as it is in the design on screen
+  const names = []; // every spot that shows a room's name: [node, room, 'en' or 'ar']
+  for (const r of rooms) if (!r.of) names.push([label(chip(`<b>${r.en}</b><small>${size(r)} m</small>`, 'room'), r.lx ?? (r.x1 + r.x2) / 2, H, r.lz ?? (r.z1 + r.z2) / 2, {opens: r.id}).element.firstChild, r, 'en']); // at wall height, so a label never seems to be in the room behind
+  label(chip('Street<br>الشارع', 'place'), W + 1.1, 0, 3.2); // beside the kitchen, where the outer wall stands back
+  label(chip('Light shaft<br>المنور', 'place'), -1.5, 1.6, 3.98); // beside the shaft, clear of its two window tags
+  for (const [en, ar, x] of [['Toilet', 'تواليت', 0.45], ['Shower', 'دش', 1.15], ['Sink', 'حوض', 1.9]]) label(chip(`<b>${en}</b><small>${ar}</small>`, 'room'), x, 1.05, 5.3, {room: 'bath', bare: true}); // only while the bathroom is still empty
+  for (const [from, to, x, z] of ways) {
+    const b = document.createElement('button'), n = rooms.findIndex(r => r.id === to);
+    b.type = 'button';
+    b.className = 'go';
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>${rooms[n].en}`;
+    names.push([b.lastChild, rooms[n], 'en']);
+    const o = label(b, x, 1.12, z, {from});
+    b.addEventListener('click', () => go(n, o.position));
+  }
+
+  // ----- walls, split around doors and windows -----
+  const holes = [];
+  for (const w of walls) {
+    const [ax, az] = w.a, [bx, bz] = w.b, alongX = az === bz, [near, far, end] = [...w.m].map(k => skin[k]);
+    const seg = (u0, u1, y0, y1, t = w.t, m) => { // a piece of the wall, from u0 to u1 along it
+      y1 = Math.min(y1, w.h || H); // low walls stop at their own height
+      if (u1 - u0 < 0.001 || y1 - y0 < 0.001) return;
+      const top = y1 === H ? cut : w.h ? plasterM : end; // the low wall ends in rough mortar
+      solid(...(alongX ? [u0, u1, az - t / 2, az + t / 2] : [ax - t / 2, ax + t / 2, u0, u1]), y0, y1, m || (alongX ? [end, end, top, end, far, near] : [far, near, top, end, end, end]));
+    };
+    const e = alongX ? bx : bz;
+    let cur = alongX ? ax : az;
+    for (const o of w.holes || []) {
+      const h0 = o.at - o.w / 2, h1 = o.at + o.w / 2, head = o.sill + o.h;
+      console.assert(h0 >= cur - 1e-6 && h1 <= e + 1e-6 && head <= H, 'opening does not fit its wall', w, o);
+      seg(cur, h0, BARE, H);
+      seg(h0, h1, BARE, o.sill);
+      seg(h0, h1, head, H);
+      cur = h1;
+      if (!o.tag) { // the inner doors have raw wooden frames today, and need no tag
+        for (const u of [h0, h1]) seg(u - 0.025, u + 0.025, BARE, head - 0.02, w.t + 0.024, woodM);
+        seg(h0 - 0.025, h1 + 0.025, head - 0.02, head + 0.03, w.t + 0.024, woodM);
+        continue;
+      }
+      holes.push(o);
+      const x = alongX ? o.at : ax, z = alongX ? az : o.at, r = rooms.find(q => q.id === (o.room === 'door' ? 'living' : o.room)), edge = (alongX ? az : ax) === 0 ? -1 : 1; // -1 on the x = 0 and z = 0 walls
+      const into = Math.sign(alongX ? (r.z1 + r.z2) / 2 - az : (r.x1 + r.x2) / 2 - ax); // towards the room
+      // seen from above: just outside the front and back walls, just inside the side walls, clear of room labels and screen edges
+      const off = w.t < EXT ? 0.25 * into : alongX ? 0.6 * edge : -0.7 * edge, t = label(chip(o.kind === 'Window' ? o.tag : `${o.kind}<br>${o.tag}`, 'tag'), alongX ? x : ax + off, o.sill + o.h / 2, alongX ? az + off : z, {room: o.room});
+      t.userData.out = t.position.clone();
+      t.userData.in = new THREE.Vector3(alongX ? x : ax + into * w.t / 2, o.sill ? o.sill - 0.13 : 0.6, alongX ? az + into * w.t / 2 : z); // from inside: under the window, low on the door
+    }
+    seg(cur, e, BARE, H);
+  }
+  solid(0.12, 0.225, 5.76, 7.32, BARE, H, [plasterM, plasterM, cut, plasterM, plasterM, plasterM]); // the front-door wall stands 10 cm forward here
+  for (const [x0, x1, z0, z1, open] of columns) {
+    const c = open < 0 ? bareM : plasterM;
+    solid(x0, x1, z0, z1, BARE, H + 0.002, [c, c, post, c, open > 0 ? bareM : plasterM, open < 0 ? bareM : plasterM]); // 2 mm over the wall tops, so the two never flicker
+    for (let i = 1; open && i < 6; i++) on(open > 0 ? '+z' : '-z', open > 0 ? z1 : z0, x0 + i * (x1 - x0) / 6, 1.16, 0.013, 2.58, groove); // the ribs of the boards it was cast in
+  }
+
+  // ----- what is already in the walls: electric boxes, the panel with its cables, pipe ends, and the cement over their channels -----
+  for (const [face, at, u, ys, brick] of boxes) {
+    if (brick) on(face, at, u, (ys[0] + ys[ys.length - 1]) / 2, 0.21, 0.1 + 0.11 * ys.length, plasterM);
+    for (const y of ys) { on(face, at, u, y, 0.108, 0.074, orange, 0.007); on(face, at, u, y, 0.084, 0.05, dark, 0.008); }
+  }
+  on('+x', 0.125, 7.52, 1.71, 0.38, 0.23, dark);
+  for (let i = 0; i < 6; i++) rod(0.011, 0.3 + 0.03 * (i % 3), 0.15, 1.75, 7.66 - 0.05 * i, -0.12 * i + 0.1, 0, white);
+  on('+z', 3.905, 6.165, 0.55, 0.2, 1.36, plasterM); // kitchen: water for the sink
+  for (const [x, y] of [[6.09, 1.1], [6.24, 1.1], [6.02, 0.3], [6.475, 0.35]]) rod(0.013, 0.08, x, y, 3.94, Math.PI / 2, 0, green);
+  on('-x', 7.225, 5.115, 1.12, 2.42, 0.07, plasterM);
+  on('-z', 5.625, 1.22, 0.34, 1.9, 0.1, plasterM); // bathroom: sink, shower, toilet
+  on('-z', 5.625, 1, 0.72, 0.2, 0.78, plasterM);
+  on('-z', 5.625, 1, 1.1, 0.075, 0.15, orange, 0.008);
+  on('+x', 0.125, 5.06, 0.34, 1.12, 0.1, plasterM);
+  on('+x', 1.125, 4.32, 0.12, 0.34, 0.5, plasterM);
+  rod(0.02, 0.06, 1.905, 0.36, 5.6, Math.PI / 2, 0, white);
+
+  // ----- loading, with real progress -----
+  let got = 0, all = 0;
+  function bar(n, more = 0) {
+    got += n;
+    all += more;
+    const p = Math.floor(100 * got / all);
+    load.hidden = got >= all;
+    load.style.setProperty('--p', p + '%');
+    load.textContent = `Loading ${p}%`;
+    if (got >= all) got = all = 0;
+  }
+  async function get(url, bytes) { // a file as a blob, counted as it arrives
+    const out = [];
+    let seen = 0;
+    bar(0, bytes);
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      for (const read = r.body.getReader(); ;) {
+        const {done, value} = await read.read();
+        if (done) return new Blob(out, {type: r.headers.get('content-type') || ''});
+        out.push(value);
+        const n = Math.min(value.length, bytes - seen); // a file bigger than noted must not leave the bar standing
+        seen += n;
+        bar(n);
+      }
+    } finally { bar(bytes - seen); } // a file that failed no longer counts as waiting
+  }
+
+  async function picture(url, bytes) { // decoded before use, so nothing stutters when it appears
+    const im = new Image(), src = URL.createObjectURL(await get(url, bytes));
+    im.src = src;
+    await im.decode();
+    URL.revokeObjectURL(src);
+    const t = new THREE.Texture(im);
+    t.needsUpdate = true;
+    return t;
+  }
+
+  // ----- the design: a model with its light already worked out. Flat faces take their light from one sheet (light.webp), the rest carry it at their points -----
+  const models = {}; // each design, once it has been asked for; null while it loads
+  async function loadModel(d) {
+    if (d in models) return;
+    models[d] = null;
+    try { models[d] = await build(d); }
+    catch (e) {
+      console.error(e);
+      delete models[d]; // picking the design again tries again
+      if (look === d) info.innerHTML = 'The furnished model could not load, so you see plain walls. Check your internet connection and pick the design again.';
+    }
+    dress();
+  }
+  async function build(d) {
+    const own = SIZES[d], names = Object.keys(own.tex), [blob, light, ...pats] = await Promise.all([get(FROM[d] + 'home.json', own.home), picture(FROM[d] + 'light.webp', own.light), ...names.map(n => picture(`${FROM[d]}tex/${n}.webp`, own.tex[n]))]);
+    light.minFilter = THREE.LinearFilter;
+    light.generateMipmaps = false;
+    for (const t of pats) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = sharp; }
+    const packed = Uint8Array.from(atob(JSON.parse(await blob.text())), c => c.charCodeAt(0)); // sent as text: visitors on a shared link do not get a plain binary file
+    const u8 = new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+    const n = new DataView(u8.buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + n)));
+    let p = 4 + n;
+    const table = (rows, cols, bytes) => { // columns come as steps from the row before, low bytes first, then high bytes
+      const out = new (bytes === 2 ? Uint16Array : Uint8Array)(rows * cols);
+      for (let c = 0; c < cols; c++, p += rows * bytes) {
+        for (let i = 0, v = 0; i < rows; i++) {
+          const z = u8[p + i] | (bytes === 2 ? u8[p + rows + i] << 8 : 0);
+          v += (z >> 1) ^ -(z & 1);
+          out[i * cols + c] = v;
+        }
+      }
+      return out;
+    };
+    const grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+    grey.needsUpdate = true;
+    const group = new THREE.Group();
+    const vary = (c => `${c}varying vec3 c; ${c}varying vec2 s; varying vec2 t; `)(renderer.capabilities.isWebGL2 ? 'centroid ' : ''); // centroid: a wall seen edge-on never picks up another wall's light
+    for (const part of head.parts) {
+      const g = new THREE.BufferGeometry(), set = (name, a, k) => g.setAttribute(name, new THREE.BufferAttribute(a, k, true));
+      set('position', table(part.n, 3, 2), 3);
+      set('tone', table(part.n, 3, 1), 3);
+      if (part.t) set('uv', table(part.n, 2, 2), 2);
+      if (part.l) set('spot', table(part.n, 2, 2), 2);
+      g.setIndex(new THREE.BufferAttribute(table(part.i, 1, 2), 1));
+      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+        side: THREE.DoubleSide, transparent: !!part.g, depthWrite: !part.g,
+        uniforms: {map: {value: pats[names.indexOf(part.t)] || grey}, light: {value: part.l ? light : grey}, rep: {value: new THREE.Vector2(...part.u || [1, 1])}, k: {value: part.l ? 2.5 : 4}, a: {value: part.g ? 0.16 : 1}}, // patterns are stored around middle grey
+        vertexShader: vary + 'attribute vec3 tone; attribute vec2 spot; uniform vec2 rep; void main() { c = tone; t = uv * rep; s = spot; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        fragmentShader: vary + 'uniform sampler2D map, light; uniform float a, k; void main() { gl_FragColor = vec4(c * texture2D(map, t).rgb * texture2D(light, s).rgb * k, a); }',
+      }));
+      m.position.set(...head.lo);
+      m.scale.set(...head.size);
+      m.frustumCulled = false;
+      group.add(m);
+    }
+    roof(2.585, new THREE.MeshBasicMaterial({color: d === 2 ? 0xe4e5e5 : 0xe9ded0, toneMapped: false}), group);
+    group.visible = false;
+    scene.add(group);
+    return group;
+  }
+  let bare = {}, asked = false; // the bare walls' textures, fetched the first time they are needed
+  async function strip() {
+    if (asked) return;
+    asked = true;
+    try {
+      const names = Object.keys(SIZES[1].raw), pics = await Promise.all(names.map(n => picture(`raw/${n}.webp`, SIZES[1].raw[n])));
+      pics.forEach((t, i) => {
+        const m = skins.find(s => s[1] === names[i])[2];
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(1 / m, 1 / m);
+        t.encoding = THREE.sRGBEncoding;
+        t.anisotropy = sharp;
+        bare[names[i]] = t;
+      });
+      dress();
+    } catch (e) { console.error(e); asked = false; } // plain colours stay; the next switch tries again
+  }
+  const daylight = new THREE.Color(0xe9eef0); // what the open windows look out on
+  function dress() { // show the right model; plain walls stand in until the design has loaded
+    raw.visible = !models[look];
+    for (const d in models) if (models[d]) models[d].visible = +d === look;
+    for (const [m, name, , tint, plain] of skins) { m.map = look ? null : bare[name] || null; m.color.set(look ? plain : m.map ? tint : name === 'brick' ? 0x8a4a3a : 0x98928a); m.needsUpdate = true; }
+    for (const c of ceilings) c.visible = current >= 0;
+    scene.background = current >= 0 ? daylight : null;
+    renderer.shadowMap.needsUpdate = dirty = true;
+  }
+
+  // ----- photos: six square pictures around your head -----
+  const box = new THREE.Group();
+  box.visible = false;
+  scene.add(box);
+  const sides = Object.entries({f: [[-1, 0, 0], [0, 1, 0]], r: [[0, 0, 1], [0, 1, 0]], b: [[1, 0, 0], [0, 1, 0]], l: [[0, 0, -1], [0, 1, 0]], u: [[-1, 0, 0], [0, 0, -1]], d: [[-1, 0, 0], [0, 0, 1]]}).map(([k, [right, up]]) => {
+    const X = new THREE.Vector3(...right), Y = new THREE.Vector3(...up), Z = X.clone().cross(Y);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({transparent: true, depthTest: false, depthWrite: false, toneMapped: false}));
+    m.applyMatrix4(new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(Z.clone().negate()));
+    m.name = k;
+    m.renderOrder = 9;
+    m.frustumCulled = false;
+    box.add(m);
+    return m;
+  });
+  const album6 = t => [[4, 4, 1536], [1548, 4, 1536], [4, 1548, 1536], [1548, 1548, 1536], [1004, 3092, 768], [4, 3092, 992]].map(([x, y, s]) => { // design 3 keeps a room's six photos in one picture, each with a 4 px margin of its own colour; they share one upload
+    const c = t.clone();
+    c.offset.set(x / 3088, 1 - (y + s) / 4088);
+    c.repeat.set(s / 3088, s / 4088);
+    c.needsUpdate = true;
+    return c;
+  });
+  const albums = new Map(); // design and room -> {maps} once loaded; the last three are kept, so one spot can flip between designs
+  const album = () => look && current >= 0 ? `${look} ${rooms[current].id}` : '';
+  async function photos() {
+    const d = look, {id} = rooms[current], key = album(), old = albums.get(key), a = old || {};
+    albums.delete(key);
+    albums.set(key, a); // newest last
+    if (old) return;
+    try {
+      const own = SIZES[d][id], photo = async (name, bytes) => Object.assign(await picture(`${FROM[d]}view/${id}${name}.webp`, bytes), {encoding: THREE.sRGBEncoding, anisotropy: 4});
+      a.maps = own.length ? await Promise.all(sides.map((s, i) => photo('-' + s.name, own[i]))) : album6(await photo('', own));
+    } catch (e) {
+      console.error(e);
+      albums.delete(key);
+      if (album() === key) info.insertAdjacentHTML('beforeend', '<br>The photo view could not load, so this is the simpler 3D model. Check your connection and pick the room again.');
+    }
+    dirty = true;
+  }
+  let shown = '', alpha = 0; // whose photos are on the box, and how far they have faded in
+  function fade(dt) {
+    const key = album(), a = albums.get(key)?.maps, spot = alpha > 0 && shown.split(' ')[1] === key.split(' ')[1]; // spot: another design's photo of this same place is up
+    const swap = a && shown !== key && (!alpha || spot);
+    if (swap) {
+      sides.forEach((s, i) => { s.material.map = a[i]; s.material.needsUpdate = true; });
+      shown = key;
+      for (const [k, v] of albums) if (albums.size > 3 && k !== key && v.maps) { for (const t of v.maps) t.dispose(); albums.delete(k); }
+    }
+    const goal = (a ? shown === key : spot && albums.has(key)) && (!flight || flight.k > 0.8) ? 1 : 0; // the old photo waits for the new one
+    if (alpha === goal) return swap;
+    alpha = clamp(alpha + Math.sign(goal - alpha) * dt / (reduce ? 1 : 380), 0, 1);
+    for (const s of sides) s.material.opacity = alpha;
+    box.visible = alpha > 0;
+    return true;
+  }
+
+  // ----- moving about -----
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ahead = a => new THREE.Vector3(Math.sin(rad(a)), 0, -Math.cos(rad(a))); // the direction at an angle from the back wall, clockwise
+  const lens = () => clamp(THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(rad(26)) / camera.aspect)), rooms[current]?.wide || 68, 94); // tall screens need a taller view to show enough of the room
+  function overviewPos() { // the whole apartment from above the front, leaving room for the title and the chips
+    const v = rad(FOV) / 2, h = Math.atan(Math.tan(v) * camera.aspect);
+    const dist = Math.max((W / 2 + 1.4) / Math.tan(h), (D / 2 + (innerHeight < 500 ? 2.5 : camera.aspect > 1.3 ? 3 : 4.5)) / Math.tan(v)); // wide screens keep the title beside the model
+    return new THREE.Vector3(0, 1.35, 0.78).normalize().multiplyScalar(dist).add(mid); // from the front, street on the right
+  }
+  let flight = null;
+  function fly(p, to, fov, by) { // by: the doorway to pass through
+    const p0 = camera.position.clone(), q0 = camera.quaternion.clone();
+    controls.enabled = controls.enableDamping = false;
+    controls.update(); // drops any spin left over from the last drag
+    controls.enableDamping = true;
+    camera.position.copy(p0);
+    camera.quaternion.copy(q0);
+    flight = {path: by ? new THREE.CatmullRomCurve3([p0, new THREE.Vector3(by.x, EYE, by.z), p]) : new THREE.LineCurve3(p0, p), q0, q1: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p, to, camera.up)), f0: camera.fov, fov, to, k: 0};
+  }
+  function land({path, to, fov}) {
+    const p = path.getPoint(1);
+    if (current < 0) Object.assign(controls, {minDistance: 4, maxDistance: 80, minPolarAngle: 0, maxPolarAngle: 0.46 * Math.PI, enablePan: true, enableZoom: true, rotateSpeed: 1});
+    else Object.assign(controls, {minDistance: 0, maxDistance: 1, minPolarAngle: 0.04 * Math.PI, maxPolarAngle: 0.96 * Math.PI, enablePan: false, enableZoom: false, rotateSpeed: -fov / 360}); // the scene follows your finger
+    controls.target.copy(current < 0 ? to : to.clone().sub(p).setLength(0.01).add(p));
+    controls.enabled = true;
+    flight = null;
+  }
+  function zoom(k) {
+    if (flight) return;
+    if (current < 0) camera.position.sub(controls.target).multiplyScalar(k).clampLength(controls.minDistance, controls.maxDistance).add(controls.target);
+    else {
+      camera.fov = clamp(camera.fov * k, 26, lens() + 4);
+      camera.updateProjectionMatrix();
+      controls.rotateSpeed = -camera.fov / 360;
+    }
+    dirty = true;
+  }
+  const cap = s => s[0].toUpperCase() + s.slice(1), coarse = matchMedia('(pointer: coarse)').matches; // a finger, not a mouse
+  const texts = {0: 'As it stands today: cement plaster, bare brick and concrete. Living room B and main bedroom C are from your tape, bedroom A from your sketch, the rest from your video.<span class="about-tags"> Orange tags are the window and door sizes.</span>',
+    1: 'The first design, in the cream, oak and brown wood of your photo. Tap a room to step inside, then switch at the bottom to compare the same spot.',
+    1.1: 'Design 1 with three changes: the white tiles of design 2, with less grey in them, black track lights in place of the hidden ceiling lights, and your grooved walnut doors. Tap a room to step inside, then switch at the bottom to compare the same spot.',
+    3: 'The newest design: light oak floors, honey oak that bends round the corners, linen, a little olive green, and soft hidden light. The salon has a big sofa and the TV, and you eat at the bar. Tap a room to step inside, then switch at the bottom to compare the same spot.',
+    2: 'The second design: big white porcelain tiles, flat ceilings with black track lights, grey furniture, and the wall colour and walnut doors from your photos. Tap a room to step inside, then switch at the bottom to compare the same spot.'};
+  function write() {
+    const r = as(rooms[current]);
+    for (const [node, q, k] of names) node.textContent = as(q)[k];
+    document.body.classList.toggle('in', !!r);
+    document.body.classList.toggle('d2', look === 2);
+    heading.innerHTML = r ? `${r.en} · <bdi>${r.ar}</bdi>` : look ? `Your apartment, design ${look}` : 'Your apartment, as it is now';
+    hint.textContent = r ? `Drag to look · ${coarse ? 'pinch' : 'scroll'} to zoom · door arrows walk you on` : `Drag to turn · ${coarse ? 'pinch' : 'scroll'} to zoom · ${coarse ? 'tap' : 'click'} a room to step inside`;
+    if (r) {
+      const facts = [r.of ? '' : `${size(r)} m`, ...holes.filter(o => o.room === r.id).map(o => `${o.sill ? 'window' : 'opening in the wall'} ${o.tag}`)].filter(Boolean).join(' · ');
+      info.innerHTML = `<b>${cap(facts)}</b><br>${look ? r.design[look] : cap(r.now) + '.'}`;
+    } else info.innerHTML = texts[look];
+    for (const b of nav.children) b.setAttribute('aria-pressed', +b.dataset.i === current);
+    for (const b of lookEl.children) b.setAttribute('aria-pressed', +b.dataset.d === look);
+    for (const t of tags) {
+      const u = t.userData;
+      t.visible = r ? u.from === r.id || !!u.room && (u.room === home(r) || u.room === r.id || u.room === 'door' && r.id === 'living') && !(u.bare && look) : !u.from && !u.bare;
+      if (u.out) t.position.copy(r ? u.in : u.out);
+    }
+    dirty = true;
+  }
+  function go(i, by) {
+    current = i;
+    const r = as(rooms[i]);
+    try { history.replaceState(null, '', r ? '#' + r.id : location.pathname + location.search); } catch (e) {} // some viewers do not allow it; the tour works without
+    write();
+    dress();
+    nav.children[i + 1].scrollIntoView({block: 'nearest', inline: 'nearest', behavior: reduce ? 'auto' : 'smooth'});
+    lamp.intensity = r ? 0.7 : 0;
+    sky.intensity = r ? 0.5 : 0.8; // under the ceiling: less sky, more room light
+    if (!r) return fly(overviewPos(), mid.clone(), FOV);
+    const p = new THREE.Vector3(r.eye[0], EYE, r.eye[1]), b = rooms.find(q => q.id === home(r));
+    lamp.position.set((b.x1 + b.x2) / 2, H - 0.3, (b.z1 + b.z2) / 2);
+    if (by && Math.hypot(p.x - by.x, p.z - by.z) < 0.5) by = undefined; // that arrow stands in the room itself, not in a doorway
+    const way = by ? p.clone().sub(by).setY(0).normalize() : ahead(look > 1 && r.face2 || r.face); // through a door you keep facing the way you walk
+    way.y = by ? -0.14 : -(r.tilt || 0.14); // a little down: more furniture, less ceiling behind the title
+    fly(p, p.clone().add(way), lens(), by);
+    if (look) photos();
+  }
+  function setLook(d) { // stays where you are, so you can compare the same spot
+    const from = as(rooms[current])?.eye;
+    look = d;
+    write();
+    dress();
+    const to = as(rooms[current])?.eye, step = to && new THREE.Vector3(to[0] - from[0], 0, to[1] - from[1]), far = step?.length(); // design 3 has its own standing places
+    if (far > 1 || far && flight) go(current);
+    else if (far) { camera.position.add(step); controls.target.add(step); }
+    if (!d) return strip();
+    loadModel(d);
+    if (current >= 0) photos();
+  }
+
+  lookEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLook(+b.dataset.d); });
+  nav.innerHTML = [{en: 'Whole apartment', ar: 'الشقة كلها'}, ...rooms]
+    .map((v, i) => `<button type="button" id="view-${v.id || 'all'}" data-i="${i - 1}">${v.en}<span>${v.ar}</span></button>`).join('');
+  rooms.forEach((r, i) => { const b = nav.children[i + 1]; names.push([b.firstChild, r, 'en'], [b.lastChild, r, 'ar']); });
+  nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); });
+  addEventListener('hashchange', () => go(rooms.findIndex(r => '#' + r.id === location.hash)));
+  addEventListener('keydown', e => {
+    const k = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}[e.key];
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('footer') && k) return;
+    if (e.key === '+' || e.key === '=') zoom(0.9);
+    else if (e.key === '-') zoom(1.11);
+    else if (e.key === 'Escape' && current >= 0) go(-1);
+    else if (k && !flight) {
+      const s = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)), way = current < 0 ? 1 : -1;
+      s.theta += way * k[0] * 0.12;
+      s.phi = clamp(s.phi - way * k[1] * 0.1, controls.minPolarAngle + 0.01, controls.maxPolarAngle);
+      camera.position.setFromSpherical(s).add(controls.target);
+      e.preventDefault();
+    }
+  });
+  stage.addEventListener('wheel', e => { if (current < 0) return; e.preventDefault(); zoom(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.001))); }, {passive: false});
+  let gap = 0;
+  const span = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  stage.addEventListener('touchstart', e => { if (e.touches.length === 2 && current >= 0) { gap = span(e.touches); controls.enableRotate = false; } }, {passive: true});
+  stage.addEventListener('touchmove', e => { if (e.touches.length === 2 && current >= 0 && gap) { const d = span(e.touches); zoom(gap / d); gap = d; } }, {passive: true});
+  for (const n of ['touchend', 'touchcancel']) stage.addEventListener(n, e => { if (!e.touches.length) { controls.enableRotate = true; gap = 0; } });
+  let down = [0, 0];
+  stage.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  stage.addEventListener('click', e => { // a tap on the whole apartment opens the room under it: its label, or its floor
+    if (current >= 0 || flight || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+    const tag = tags.find(t => { const q = t.userData.opens && t.element.getBoundingClientRect(); return q && e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom; });
+    const ray = new THREE.Raycaster(), at = new THREE.Vector3();
+    ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
+    ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4), at);
+    const n = rooms.findIndex(r => tag ? r.id === tag.userData.opens : at.x > r.x1 && at.x < r.x2 && at.z > r.z1 && at.z < r.z2);
+    if (n >= 0) go(n);
+  });
+  addEventListener('resize', () => {
+    const turned = Math.abs(innerWidth / innerHeight - camera.aspect) > 0.2;
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    css.setSize(innerWidth, innerHeight);
+    if (turned && current < 0) go(-1); // refit after a phone is turned
+    dirty = true;
+  });
+
+  camera.position.copy(overviewPos());
+  camera.lookAt(mid);
+  go(rooms.findIndex(r => '#' + r.id === location.hash));
+  if (current < 0) land(flight);
+  loadModel(look);
+  let last = 0;
+  renderer.setAnimationLoop(now => { // draws only when something changed, to spare the battery
+    const dt = Math.min(250, now - last);
+    last = now;
+    if (flight) {
+      const f = flight;
+      f.k = Math.min(1, f.k + dt / (reduce ? 1 : 1100));
+      const e = f.k < 0.5 ? 2 * f.k * f.k : 1 - ((2 - 2 * f.k) ** 2) / 2;
+      camera.position.copy(f.path.getPoint(e));
+      camera.quaternion.slerpQuaternions(f.q0, f.q1, e);
+      camera.fov = f.f0 + (f.fov - f.f0) * e;
+      camera.updateProjectionMatrix();
+      if (f.k === 1) land(f);
+      dirty = true;
+    } else if (controls.update()) dirty = true;
+    if (fade(dt)) dirty = true;
+    if (!dirty) return;
+    dirty = false;
+    box.position.copy(camera.position);
+    renderer.render(scene, camera);
+    css.render(scene, camera);
+    unstack();
+  });
+}
+}
+</script>
+</body>
+</html>
